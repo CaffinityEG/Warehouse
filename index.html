@@ -34,6 +34,7 @@
     input[type=number]::-webkit-inner-spin-button, 
     input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
     input[type=number] { -moz-appearance: textfield; }
+    input[type="datetime-local"]::-webkit-calendar-picker-indicator { filter: invert(0.8) sepia(0.5) hue-rotate(5deg); cursor: pointer; }
   </style>
 </head>
 <body class="text-gray-200 antialiased selection:bg-gold-500 selection:text-white">
@@ -84,6 +85,7 @@
         <button onclick="switchTab('inventory')" id="tab-inventory" class="flex-shrink-0 py-2 px-3 rounded-xl text-sm font-bold bg-transparent text-gray-400 transition flex items-center gap-1.5 hover:bg-coffee-700/50 min-w-[90px]">📦 المخزون</button>
         <button onclick="switchTab('orders')" id="tab-orders" class="flex-shrink-0 py-2 px-3 rounded-xl text-sm font-bold bg-transparent text-gray-400 transition flex items-center gap-1.5 hover:bg-coffee-700/50 min-w-[90px]">🛍️ الطلبات</button>
         <button onclick="switchTab('expenses')" id="tab-expenses" class="flex-shrink-0 py-2 px-3 rounded-xl text-sm font-bold bg-transparent text-gray-400 transition flex items-center gap-1.5 hover:bg-coffee-700/50 min-w-[95px]">💸 المصروفات</button>
+        <button onclick="switchTab('transfers')" id="tab-transfers" class="flex-shrink-0 py-2 px-3 rounded-xl text-sm font-bold bg-transparent text-gray-400 transition flex items-center gap-1.5 hover:bg-coffee-700/50 min-w-[95px]">🏦 التحويلات</button>
         <button onclick="switchTab('customers')" id="tab-customers" class="flex-shrink-0 py-2 px-3 rounded-xl text-sm font-bold bg-transparent text-gray-400 transition flex items-center gap-1.5 hover:bg-coffee-700/50 min-w-[90px]">👥 العملاء</button>
         <button onclick="switchTab('users')" id="tab-users" class="hidden flex-shrink-0 py-2 px-3 rounded-xl text-sm font-bold bg-transparent text-gray-400 transition items-center gap-1.5 hover:bg-coffee-700/50 min-w-[90px]">⚙️ الفريق</button>
       </div>
@@ -205,7 +207,81 @@
         <div id="expenses-list" class="space-y-3 pb-6"></div>
       </section>
 
-      <!-- 5. CUSTOMERS VIEW -->
+      <!-- 5. TRANSFERS VIEW -->
+      <section id="view-transfers" class="hidden space-y-5 fade-in">
+        <div class="mb-2">
+          <h2 class="text-xl font-black text-white mb-1">سجل التحويلات</h2>
+          <p class="text-xs text-gold-400/70 font-semibold">متابعة التحويلات البنكية والبريدية وإجمالي كل حساب</p>
+        </div>
+
+        <!-- إجمالي التحويلات لكل حساب -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-coffee-800 p-3.5 rounded-2xl border border-blue-500/30 shadow-md">
+            <span class="text-[11px] font-bold text-blue-400 block mb-1">إجمالي QNB</span>
+            <span id="total-qnb" class="text-lg font-black text-white">0</span>
+            <span class="text-[10px] text-gray-400">ج.م</span>
+          </div>
+          <div class="bg-coffee-800 p-3.5 rounded-2xl border border-red-500/30 shadow-md">
+            <span class="text-[11px] font-bold text-red-400 block mb-1">إجمالي Misr</span>
+            <span id="total-misr" class="text-lg font-black text-white">0</span>
+            <span class="text-[10px] text-gray-400">ج.م</span>
+          </div>
+          <div class="bg-coffee-800 p-3.5 rounded-2xl border border-emerald-500/30 shadow-md">
+            <span class="text-[11px] font-bold text-emerald-400 block mb-1">إجمالي PostOffice</span>
+            <span id="total-postoffice" class="text-lg font-black text-white">0</span>
+            <span class="text-[10px] text-gray-400">ج.م</span>
+          </div>
+          <div class="bg-gradient-to-br from-coffee-800 to-coffee-700 p-3.5 rounded-2xl border border-gold-500/40 shadow-md">
+            <span class="text-[11px] font-bold text-gold-400 block mb-1">الإجمالي الكلي</span>
+            <span id="total-transfers-all" class="text-lg font-black text-gold-400">0</span>
+            <span class="text-[10px] text-gray-300">ج.م</span>
+          </div>
+        </div>
+
+        <!-- فورم إضافة / تعديل تحويلة (للأدمن فقط) -->
+        <div id="transfer-admin-box" class="hidden">
+          <form id="transfer-form" onsubmit="window.submitTransfer(event)" class="bg-coffee-800 p-4 rounded-2xl border border-coffee-700 space-y-3 shadow-lg">
+            <div class="flex justify-between items-center border-b border-coffee-700/60 pb-2">
+              <span id="transfer-form-title" class="text-sm font-black text-gold-400">تسجيل تحويلة جديدة</span>
+              <span class="text-[10px] bg-coffee-900 text-gray-300 px-2 py-0.5 rounded border border-coffee-600" id="transfer-admin-label">أدمن</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs font-bold text-gold-400/80 mb-1">قيمة التحويلة (ج.م)</label>
+                <input type="number" id="tr-amount" min="0.01" step="any" placeholder="0" required class="w-full bg-coffee-900 border border-coffee-600 text-white rounded-xl px-3 py-2.5 text-sm focus:border-gold-500 focus:outline-none text-center font-bold">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-gold-400/80 mb-1">اتحولت إلى حساب</label>
+                <select id="tr-account" required class="w-full bg-coffee-900 border border-coffee-600 text-gold-400 font-bold rounded-xl px-3 py-2.5 text-sm focus:border-gold-500 focus:outline-none">
+                  <option value="QNB">QNB</option>
+                  <option value="Misr">Misr</option>
+                  <option value="PostOffice">PostOffice</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-gold-400/80 mb-1">تاريخ ووقت التحويل</label>
+              <input type="datetime-local" id="tr-datetime" required class="w-full bg-coffee-900 border border-coffee-600 text-white rounded-xl px-3 py-2.5 text-sm focus:border-gold-500 focus:outline-none" dir="ltr">
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-gold-400/80 mb-1">ملاحظات</label>
+              <input type="text" id="tr-notes" placeholder="ملاحظات إضافية (اختياري)" class="w-full bg-coffee-900 border border-coffee-600 text-white rounded-xl px-3 py-2.5 text-sm focus:border-gold-500 focus:outline-none">
+            </div>
+
+            <div class="flex gap-2 pt-1">
+              <button type="submit" id="tr-submit-btn" class="flex-1 bg-gold-500 hover:bg-gold-400 text-coffee-900 px-4 py-2.5 rounded-xl text-sm font-black shadow-lg transition">حفظ التحويلة +</button>
+              <button type="button" id="tr-cancel-btn" onclick="window.resetTransferForm()" class="hidden bg-coffee-700 hover:bg-coffee-600 text-gray-200 px-4 py-2.5 rounded-xl text-sm font-bold border border-coffee-600 transition">إلغاء</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="transfers-list" class="space-y-3 pb-6"></div>
+      </section>
+
+      <!-- 6. CUSTOMERS VIEW -->
       <section id="view-customers" class="hidden fade-in">
         <div class="mb-5">
           <h2 class="text-xl font-black text-white mb-1">قاعدة العملاء</h2>
@@ -214,7 +290,7 @@
         <div id="customers-list" class="space-y-3 pb-6"></div>
       </section>
 
-      <!-- 6. USERS VIEW (Admin Only) -->
+      <!-- 7. USERS VIEW (Admin Only) -->
       <section id="view-users" class="hidden fade-in">
         <div class="mb-5">
           <h2 class="text-xl font-black text-white mb-1">فريق العمل</h2>
@@ -341,6 +417,19 @@
     </div>
   </div>
 
+  <!-- Delete Transfer Confirm Modal -->
+  <div id="transfer-confirm-modal" class="fixed inset-0 z-[100] bg-coffee-900/90 backdrop-blur-sm hidden flex-col justify-center items-center transition-opacity p-6">
+    <div class="bg-coffee-800 rounded-3xl w-full max-w-sm p-6 shadow-2xl border border-red-900/50 text-center fade-in">
+      <div class="w-16 h-16 bg-red-500/20 rounded-full mx-auto flex items-center justify-center text-3xl mb-4 border border-red-500/30">⚠️</div>
+      <h3 class="text-xl font-black text-white mb-2">مسح التحويلة</h3>
+      <p class="text-gray-400 text-sm mb-6">هل أنت متأكد من حذف هذه التحويلة؟ سيتم تحديث إجمالي الحساب تلقائياً.</p>
+      <div class="flex gap-3">
+        <button onclick="window.cancelDeleteTransfer()" class="flex-1 bg-coffee-700 hover:bg-coffee-600 text-white font-bold py-3 rounded-xl transition border border-coffee-600">إلغاء</button>
+        <button onclick="window.executeDeleteTransfer()" class="flex-1 bg-red-600 hover:bg-red-500 text-white font-bold py-3 rounded-xl transition shadow-lg shadow-red-900/50">نعم، امسح</button>
+      </div>
+    </div>
+  </div>
+
   <!-- User Action Modal (Delete User) -->
   <div id="user-action-modal" class="fixed inset-0 z-[100] bg-coffee-900/90 backdrop-blur-sm hidden flex-col justify-center items-center transition-opacity p-6">
     <div class="bg-coffee-800 rounded-3xl w-full max-w-sm p-6 shadow-2xl border border-red-900/50 text-center fade-in">
@@ -424,10 +513,13 @@
     let products = [];
     let orders = [];
     let expenses = [];
+    let transfers = [];
     let systemUsers = {};
     let editingOrderId = null;
+    let editingTransferId = null;
     let orderToDeleteId = null;
     let expenseToDeleteId = null;
+    let transferToDeleteId = null;
     let userToDeletePhone = null;
     let hasUnsavedInventory = false; 
     let openOrderIds = new Set(); 
@@ -451,6 +543,22 @@
         toast.classList.remove('opacity-100', 'translate-y-0');
         toast.classList.add('opacity-0', 'translate-y-4');
       }, 3000);
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text || '';
+      return div.innerHTML;
+    }
+
+    function formatTransferDateTime(isoString) {
+      if (!isoString) return '-';
+      const d = new Date(isoString);
+      if (isNaN(d.getTime())) return escapeHtml(isoString);
+      return d.toLocaleString('ar-EG', {
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit'
+      });
     }
 
     // --- Authentication ---
@@ -497,10 +605,13 @@
 
       if (currentUser.role === 'admin') {
         document.getElementById('tab-users').classList.replace('hidden', 'flex');
+        document.getElementById('transfer-admin-box').classList.remove('hidden');
+        document.getElementById('transfer-admin-label').innerText = `${currentUser.name} (${currentUser.code})`;
         const exportBtn = document.getElementById('export-excel-btn');
         if(exportBtn) exportBtn.classList.replace('hidden', 'flex');
       } else {
         document.getElementById('tab-users').classList.replace('flex', 'hidden');
+        document.getElementById('transfer-admin-box').classList.add('hidden');
         const exportBtn = document.getElementById('export-excel-btn');
         if(exportBtn) exportBtn.classList.replace('flex', 'hidden');
       }
@@ -515,12 +626,13 @@
       document.getElementById('login-pass').value = '';
       currentUser = { phone: null, role: null, name: null, code: null };
       hasUnsavedInventory = false;
+      window.resetTransferForm();
       const saveBtn = document.getElementById('save-inv-btn');
       if(saveBtn) saveBtn.classList.add('hidden');
     };
 
     // --- Navigation Tabs ---
-    const tabs = ['dashboard', 'inventory', 'orders', 'expenses', 'customers', 'users'];
+    const tabs = ['dashboard', 'inventory', 'orders', 'expenses', 'transfers', 'customers', 'users'];
     window.switchTab = function(activeTab) {
       tabs.forEach(tab => {
         const view = document.getElementById(`view-${tab}`);
@@ -542,6 +654,7 @@
       if(activeTab === 'inventory') window.renderInventory();
       if(activeTab === 'orders') window.renderOrders();
       if(activeTab === 'expenses') window.renderExpenses();
+      if(activeTab === 'transfers') window.renderTransfers();
       if(activeTab === 'customers') window.renderCustomers();
       if(activeTab === 'users' && currentUser.role === 'admin') window.renderUsers();
     };
@@ -594,6 +707,17 @@
         if(document.getElementById('view-dashboard').classList.contains('block')) window.renderDashboard();
       });
 
+      onValue(ref(db, 'transfers'), (snapshot) => {
+        transfers = [];
+        if (snapshot.exists()) {
+          snapshot.forEach((child) => {
+            transfers.push({ id: child.key, ...child.val() });
+          });
+          transfers.sort((a, b) => new Date(b.transferDate || 0) - new Date(a.transferDate || 0));
+        }
+        if(document.getElementById('view-transfers').classList.contains('block')) window.renderTransfers();
+      });
+
       if (currentUser.role === 'admin') {
         onValue(ref(db, 'users'), (snapshot) => {
           if (snapshot.exists()) {
@@ -610,7 +734,6 @@
       window.showLoading();
 
       try {
-        // 1. تجهيز بيانات الطلبات
         const ordersData = orders.map(o => {
           const statusMap = { 'pending': 'تجهيز', 'shipped': 'شحن', 'delivered': 'توصيل', 'returned': 'مرتجع' };
           return {
@@ -631,7 +754,6 @@
           };
         });
 
-        // 2. تجهيز بيانات المخزون
         const invData = [];
         products.forEach(p => {
           if (p.variants) {
@@ -646,7 +768,6 @@
           }
         });
 
-        // 3. تجهيز بيانات العملاء
         const customersMap = {};
         orders.forEach(o => {
           if(o.status === 'returned') return;
@@ -662,7 +783,6 @@
           "إجمالي المدفوعات (أرباح)": data.spent
         }));
 
-        // 4. تجهيز بيانات المصروفات
         const expData = expenses.map(e => ({
           "رقم المصروف": e.id,
           "التاريخ": e.date || '',
@@ -673,22 +793,35 @@
           "بواسطة (كود الموظف)": e.addedByCode || ''
         }));
 
+        const trData = transfers.map(t => ({
+          "رقم التحويلة": t.id,
+          "القيمة (ج.م)": t.amount,
+          "الحساب المحول إليه": t.account,
+          "تاريخ ووقت التحويل": t.transferDate || '',
+          "ملاحظات": t.notes || '',
+          "الأدمن المدخل": t.adminName || '',
+          "كود الأدمن": t.adminCode || ''
+        }));
+
         const wb = XLSX.utils.book_new();
         
         const wsOrders = XLSX.utils.json_to_sheet(ordersData);
         const wsInventory = XLSX.utils.json_to_sheet(invData);
         const wsCustomers = XLSX.utils.json_to_sheet(custData);
         const wsExpenses = XLSX.utils.json_to_sheet(expData);
+        const wsTransfers = XLSX.utils.json_to_sheet(trData);
 
         wsOrders['!dir'] = 'rtl';
         wsInventory['!dir'] = 'rtl';
         wsCustomers['!dir'] = 'rtl';
         wsExpenses['!dir'] = 'rtl';
+        wsTransfers['!dir'] = 'rtl';
 
         XLSX.utils.book_append_sheet(wb, wsOrders, "سجل الطلبات");
         XLSX.utils.book_append_sheet(wb, wsInventory, "المخزون الحالي");
         XLSX.utils.book_append_sheet(wb, wsCustomers, "بيانات العملاء");
         XLSX.utils.book_append_sheet(wb, wsExpenses, "سجل المصروفات");
+        XLSX.utils.book_append_sheet(wb, wsTransfers, "سجل التحويلات");
 
         const today = new Date().toLocaleDateString('ar-EG').replace(/\//g, '-');
         XLSX.writeFile(wb, `Caffinity_Data_${today}.xlsx`);
@@ -854,7 +987,7 @@
         const isAd = exp.type === 'إعلانات';
         const icon = isAd ? '📢' : '💵';
         const badgeHTML = isAd
-          ? `<span class="text-[10px] font-bold bg-blue-500/20 text-blue-400 border border-blue-500/30 px-2 py-0.5 rounded">${exp.platform}</span>`
+          ? `<span class="text-[10px] font-bold bg-blue-500/20 text-blue-400 border border-blue-500/30 px-2 py-0.5 rounded">${escapeHtml(exp.platform)}</span>`
           : `<span class="text-[10px] font-bold bg-gold-500/20 text-gold-400 border border-gold-500/30 px-2 py-0.5 rounded">إكراميات</span>`;
 
         const deleteBtn = isAdmin
@@ -865,20 +998,197 @@
           <div class="bg-coffee-800 p-4 rounded-2xl border border-coffee-700 shadow-md flex justify-between items-center gap-3">
             <div class="space-y-1">
               <div class="flex items-center gap-2 flex-wrap">
-                <span class="font-black text-white text-sm">${icon} ${exp.type}</span>
+                <span class="font-black text-white text-sm">${icon} ${escapeHtml(exp.type)}</span>
                 ${badgeHTML}
               </div>
-              ${exp.notes ? `<p class="text-xs text-gray-300">${exp.notes}</p>` : ''}
+              ${exp.notes ? `<p class="text-xs text-gray-300">${escapeHtml(exp.notes)}</p>` : ''}
               <div class="text-[10px] text-gray-400 flex items-center gap-2">
                 <span>${exp.date || ''}</span>
                 <span>•</span>
-                <span>بواسطة: ${exp.addedByCode || 'N/A'}</span>
+                <span>بواسطة: ${escapeHtml(exp.addedByCode || 'N/A')}</span>
               </div>
             </div>
             <div class="flex flex-col items-end gap-2 shrink-0">
               <span class="font-black text-red-400 text-base">-${parseFloat(exp.amount).toLocaleString('en-US')} <span class="text-[10px]">ج</span></span>
               ${deleteBtn}
             </div>
+          </div>`;
+      });
+    };
+
+    // --- Transfers Management (Admin Only Add/Edit/Delete) ---
+    window.resetTransferForm = function() {
+      editingTransferId = null;
+      const form = document.getElementById('transfer-form');
+      if (form) form.reset();
+      document.getElementById('transfer-form-title').innerText = 'تسجيل تحويلة جديدة';
+      document.getElementById('tr-submit-btn').innerText = 'حفظ التحويلة +';
+      document.getElementById('tr-cancel-btn').classList.add('hidden');
+    };
+
+    window.startEditTransfer = function(transferId) {
+      if (currentUser.role !== 'admin') return;
+      const tr = transfers.find(t => t.id === transferId);
+      if (!tr) return;
+
+      editingTransferId = transferId;
+      document.getElementById('tr-amount').value = tr.amount;
+      document.getElementById('tr-account').value = tr.account;
+      document.getElementById('tr-datetime').value = tr.transferDate || '';
+      document.getElementById('tr-notes').value = tr.notes || '';
+
+      document.getElementById('transfer-form-title').innerText = 'تعديل تحويلة';
+      document.getElementById('tr-submit-btn').innerText = 'حفظ التعديلات 💾';
+      document.getElementById('tr-cancel-btn').classList.remove('hidden');
+      document.getElementById('transfer-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+
+    window.submitTransfer = async function(e) {
+      e.preventDefault();
+      if (currentUser.role !== 'admin') {
+        window.showToast('هذه الصلاحية متاحة للأدمن فقط', true);
+        return;
+      }
+
+      const amount = parseFloat(document.getElementById('tr-amount').value);
+      const account = document.getElementById('tr-account').value;
+      const transferDate = document.getElementById('tr-datetime').value;
+      const notes = document.getElementById('tr-notes').value.trim();
+
+      if (isNaN(amount) || amount <= 0 || !account || !transferDate) {
+        window.showToast('يرجى استكمال كافة الحقول المطلوبة', true);
+        return;
+      }
+
+      window.showLoading();
+      window.isLocalAction = true;
+
+      try {
+        if (editingTransferId) {
+          const oldTr = transfers.find(t => t.id === editingTransferId) || {};
+          const updatedData = {
+            amount,
+            account,
+            transferDate,
+            notes,
+            timestamp: new Date(transferDate).getTime() || Date.now(),
+            adminPhone: oldTr.adminPhone || currentUser.phone,
+            adminName: oldTr.adminName || currentUser.name,
+            adminCode: oldTr.adminCode || currentUser.code,
+            updatedByPhone: currentUser.phone,
+            updatedByName: currentUser.name,
+            updatedByCode: currentUser.code
+          };
+          await set(ref(db, `transfers/${editingTransferId}`), updatedData);
+          window.showToast('تم تعديل التحويلة بنجاح ✨');
+        } else {
+          const transferData = {
+            amount,
+            account,
+            transferDate,
+            notes,
+            timestamp: new Date(transferDate).getTime() || Date.now(),
+            adminPhone: currentUser.phone,
+            adminName: currentUser.name,
+            adminCode: currentUser.code
+          };
+          await push(ref(db, 'transfers'), transferData);
+          window.showToast('تم تسجيل التحويلة بنجاح 🏦');
+        }
+
+        window.resetTransferForm();
+        window.hideLoading();
+      } catch (err) {
+        console.error(err);
+        window.hideLoading();
+        window.showToast('حدث خطأ أثناء حفظ التحويلة', true);
+      }
+    };
+
+    window.confirmDeleteTransfer = function(transferId) {
+      if (currentUser.role !== 'admin') return;
+      transferToDeleteId = transferId;
+      document.getElementById('transfer-confirm-modal').classList.replace('hidden', 'flex');
+    };
+
+    window.cancelDeleteTransfer = function() {
+      transferToDeleteId = null;
+      document.getElementById('transfer-confirm-modal').classList.replace('flex', 'hidden');
+    };
+
+    window.executeDeleteTransfer = async function() {
+      if (!transferToDeleteId || currentUser.role !== 'admin') return;
+      const id = transferToDeleteId;
+      window.cancelDeleteTransfer();
+      window.showLoading();
+      window.isLocalAction = true;
+
+      try {
+        await remove(ref(db, `transfers/${id}`));
+        if (editingTransferId === id) window.resetTransferForm();
+        window.hideLoading();
+        window.showToast('تم مسح التحويلة بنجاح 🗑️');
+      } catch (err) {
+        window.hideLoading();
+        window.showToast('خطأ أثناء المسح', true);
+      }
+    };
+
+    window.renderTransfers = function() {
+      const totals = { QNB: 0, Misr: 0, PostOffice: 0 };
+      transfers.forEach(t => {
+        const val = parseFloat(t.amount) || 0;
+        if (totals[t.account] !== undefined) {
+          totals[t.account] += val;
+        }
+      });
+      const totalAll = totals.QNB + totals.Misr + totals.PostOffice;
+
+      document.getElementById('total-qnb').innerText = totals.QNB.toLocaleString('en-US');
+      document.getElementById('total-misr').innerText = totals.Misr.toLocaleString('en-US');
+      document.getElementById('total-postoffice').innerText = totals.PostOffice.toLocaleString('en-US');
+      document.getElementById('total-transfers-all').innerText = totalAll.toLocaleString('en-US');
+
+      const list = document.getElementById('transfers-list');
+      if (transfers.length === 0) {
+        list.innerHTML = '<div class="text-center py-12 text-coffee-600 font-bold text-sm">لا توجد تحويلات مسجلة 🏦</div>';
+        return;
+      }
+
+      list.innerHTML = '';
+      const isAdmin = currentUser.role === 'admin';
+
+      const accountBadgeColors = {
+        'QNB': 'bg-blue-500/20 text-blue-400 border-blue-500/30',
+        'Misr': 'bg-red-500/20 text-red-400 border-red-500/30',
+        'PostOffice': 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
+      };
+
+      transfers.forEach(tr => {
+        const badgeStyle = accountBadgeColors[tr.account] || 'bg-gold-500/20 text-gold-400 border-gold-500/30';
+        const adminInfo = tr.adminName ? `${escapeHtml(tr.adminName)} (${escapeHtml(tr.adminCode || 'Admin')})` : escapeHtml(tr.adminCode || 'Admin');
+
+        const adminActions = isAdmin ? `
+          <div class="flex gap-2 mt-3 pt-2.5 border-t border-coffee-700/60">
+            <button onclick="window.startEditTransfer('${tr.id}')" class="flex-1 bg-coffee-700 hover:bg-gold-500 hover:text-coffee-900 text-gray-200 border border-coffee-600 text-xs font-bold py-1.5 rounded-lg transition">تعديل ✏️</button>
+            <button onclick="window.confirmDeleteTransfer('${tr.id}')" class="flex-1 bg-red-900/30 hover:bg-red-600 text-red-400 hover:text-white border border-red-900/50 text-xs font-bold py-1.5 rounded-lg transition">مسح 🗑️</button>
+          </div>
+        ` : '';
+
+        list.innerHTML += `
+          <div class="bg-coffee-800 p-4 rounded-2xl border border-coffee-700 shadow-md">
+            <div class="flex justify-between items-start gap-2">
+              <div class="space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-black text-white text-base">${parseFloat(tr.amount).toLocaleString('en-US')} <span class="text-[10px] text-gold-400">ج.م</span></span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded border ${badgeStyle}">${escapeHtml(tr.account)}</span>
+                </div>
+                <div class="text-[11px] text-gray-300 font-semibold">${formatTransferDateTime(tr.transferDate)}</div>
+                <div class="text-[10px] text-gray-400">بواسطة الأدمن: <span class="text-gold-400 font-bold">${adminInfo}</span></div>
+                ${tr.notes ? `<p class="text-xs text-gray-300 bg-coffee-900/60 px-2.5 py-1.5 rounded-lg border border-coffee-700/50 mt-1.5">${escapeHtml(tr.notes)}</p>` : ''}
+              </div>
+            </div>
+            ${adminActions}
           </div>`;
       });
     };
