@@ -587,11 +587,12 @@
           errorMsg.classList.remove('hidden');
           hideLoading();
         }
-      } catch (err) {
-        errorMsg.innerText = "خطأ في الاتصال بالسيرفر";
-        errorMsg.classList.remove('hidden');
-        hideLoading();
-      }
+        } catch (err) {
+          console.error("Login error:", err);
+          errorMsg.innerText = `خطأ في الاتصال بالسيرفر: ${err?.code || err?.message || 'غير معروف'}`;
+          errorMsg.classList.remove('hidden');
+          hideLoading();
+        }
     };
 
     function loginSuccess() {
