@@ -588,8 +588,7 @@
           hideLoading();
         }
         } catch (err) {
-          console.error("Login error:", err);
-          errorMsg.innerText = `خطأ في الاتصال بالسيرفر: ${err?.code || err?.message || 'غير معروف'}`;
+          errorMsg.innerText = "خطأ في الاتصال بالسيرفر";
           errorMsg.classList.remove('hidden');
           hideLoading();
         }
